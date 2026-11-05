@@ -37,6 +37,7 @@ QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/tst_popup_compatibility.qml
 node tests/test_model.mjs
 node tests/test_bar_model.mjs
 node tests/test_groups.cjs
+node tests/catalogue.test.cjs
 node tests/test_groups_i18n.cjs
 node tests/test_group_layout.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'

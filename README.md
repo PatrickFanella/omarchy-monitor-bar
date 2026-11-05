@@ -98,6 +98,8 @@ settings gear to create groups, set their names, icons and expansion direction,
 and order their members. Select a group icon to open or close it. Right-click
 opens the group editor; middle-click closes all groups. Minimal bars retain their
 glyph and workspace layout.
+The editor lists only enabled bar widgets; disabled plugins and stale saved
+entries are hidden from both plugin lists.
 
 No separate Shelfish installation is required. Existing standalone Shelfish
 settings are not imported. Restore its managed widgets and remove the standalone

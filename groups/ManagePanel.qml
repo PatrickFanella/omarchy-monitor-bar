@@ -33,13 +33,18 @@ KeyboardPanel {
     var revision = service ? service.revision : 0
     var out = []
     var live = {}
-    var slots = service ? service.slots() : []
-    for (var s = 0; s < slots.length; s++) if (slots[s]) live[String(slots[s].moduleName || "")] = true
-    var managed = service && service.config ? Model.allWidgetIds(service.config) : []
-    for (var m = 0; m < managed.length; m++) live[managed[m]] = true
-    if (service && service.config && service.config.widgetConfigs) {
-      for (var wk in service.config.widgetConfigs) live[wk] = true
+    var configRoot = service ? service.getEffectiveConfig() : null
+    var layout = configRoot && configRoot.bar ? configRoot.bar.layout : null
+    for (var section in layout) {
+      var entries = layout[section]
+      if (!Array.isArray(entries)) continue
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i]
+        live[String(entry && typeof entry === "object" ? entry.id : entry || "")] = true
+      }
     }
+    // Embedded groups leave enabled members in the base layout. Saved group
+    // membership and cached options can outlive a disabled plugin.
     out.push({ id: "shelfish.settings", name: tr("settings.shortcut") })
     // Quattro's scoped plugin registry only lists Shelfish itself; the bar
     // widget registry snapshot lists every widget.
@@ -47,7 +52,7 @@ KeyboardPanel {
     if (registered) {
       for (var rid in registered) {
         var meta = registered[rid] && registered[rid].metadata ? registered[rid].metadata : {}
-        if (rid === "patrickfanella.monitor-bar.groups" || rid === "omarchy.tray" || rid.indexOf("patrickfanella.monitor-bar.groups.") === 0) continue
+        if (!live[rid] || rid === "patrickfanella.monitor-bar.groups" || rid === "omarchy.tray" || rid.indexOf("patrickfanella.monitor-bar.groups.") === 0) continue
         out.push({ id: rid, name: String(meta.displayName || meta.name || rid) })
       }
       out.sort(function(a, b) { return a.name.localeCompare(b.name) })
@@ -71,9 +76,19 @@ KeyboardPanel {
     for (var i = 0; i < selectedGroup.widgets.length; i++) {
       var id = selectedGroup.widgets[i]
       var match = widgetCatalogue.find(function(item) { return item.id === id })
-      out.push(match || { id: id, name: id })
+      if (match) out.push(match)
     }
     return out
+  }
+
+  function moveSelectedWidget(widgetId, offset) {
+    var visible = selectedWidgets.map(function(item) { return item.id })
+    var target = visible[visible.indexOf(widgetId) + offset]
+    if (!target || !selectedGroup || !service) return
+    var steps = Math.abs(selectedGroup.widgets.indexOf(target) - selectedGroup.widgets.indexOf(widgetId))
+    var next = service.config
+    for (var i = 0; i < steps; i++) next = Model.moveWidget(next, selectedGroup.id, widgetId, offset)
+    service.persist(next)
   }
 
   function syncEditors() {
@@ -315,13 +330,13 @@ KeyboardPanel {
                 id: upButton
                 anchors.right: downButton.left; anchors.verticalCenter: parent.verticalCenter
                 text: root.tr("action.up"); enabled: selectedRow.index > 0; foreground: root.foreground
-                onClicked: root.service.moveWidget(root.selectedGroup.id, selectedRow.modelData.id, -1)
+                onClicked: root.moveSelectedWidget(selectedRow.modelData.id, -1)
               }
               Button {
                 id: downButton
                 anchors.right: removeButton.left; anchors.verticalCenter: parent.verticalCenter
                 text: root.tr("action.down"); enabled: selectedRow.index + 1 < root.selectedWidgets.length; foreground: root.foreground
-                onClicked: root.service.moveWidget(root.selectedGroup.id, selectedRow.modelData.id, 1)
+                onClicked: root.moveSelectedWidget(selectedRow.modelData.id, 1)
               }
               Button {
                 id: removeButton
