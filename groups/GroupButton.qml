@@ -6,6 +6,7 @@ import "SharedService.js" as SharedService
 BarWidget {
   id: root
 
+  property var groupService: null
   readonly property var hostBar: root.bar
   readonly property string groupId: {
     if (settings && settings.shelfishGroupId) return String(settings.shelfishGroupId)
@@ -35,6 +36,7 @@ BarWidget {
   }
 
   function findService() {
+    if (root.groupService) return root.groupService
     var s = SharedService.getService()
     if (s) return s
     if (bar && bar.shell && typeof bar.shell.serviceFor === "function") {
@@ -72,7 +74,7 @@ BarWidget {
   Component.onCompleted: {
     if (!service) {
       SharedService.onServiceAvailable(function(s) {
-        root.service = s
+        root.service = root.groupService || s
         root.syncHost()
       })
     }
@@ -84,6 +86,10 @@ BarWidget {
     }
   }
   onServiceChanged: syncHost()
+  onGroupServiceChanged: {
+    service = findService()
+    syncHost()
+  }
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight

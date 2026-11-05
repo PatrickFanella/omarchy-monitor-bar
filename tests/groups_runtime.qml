@@ -58,14 +58,33 @@ ShellRoot {
   Timer {
     interval: 500; running: true
     onTriggered: {
-      if (!service.createGroup("Smoke")) throw new Error("save failed")
-      if (service.config.groups.length !== 2) throw new Error("group missing")
-      if (!service.setWidget("smoke", "test.widget", true)) throw new Error("membership failed")
-      if (!service.restoreAll()) throw new Error("restore failed")
-      var full = integratedBar.fullLayout("smoke")
-      var managerEntry = full.right.find(function(entry) {return entry.id === "patrickfanella.monitor-bar.groups"})
-      if (!managerEntry || managerEntry.source.indexOf("groups/ManagerWidget.qml") < 0) throw new Error("integrated manager missing")
-      console.log("GROUP_SMOKE_PASSED")
+      try {
+        if (!service.createGroup("Smoke")) throw new Error("save failed")
+        if (service.config.groups.length !== 2) throw new Error("group missing")
+        if (!service.setWidget("smoke", "test.widget", true)) throw new Error("membership failed")
+        if (!service.restoreAll()) throw new Error("restore failed")
+        var full = integratedBar.fullLayout("smoke")
+        var managerEntry = full.right.find(function(entry) {return entry.id === "patrickfanella.monitor-bar.groups"})
+        if (!managerEntry || managerEntry.source.indexOf("groups/ManagerWidget.qml") < 0) throw new Error("integrated manager missing")
+        var managers = integratedBar.moduleWidgets("patrickfanella.monitor-bar.groups")
+        if (!managers.length || !managers[0].service || managers[0].service.hostBar !== integratedBar)
+          throw new Error("loaded manager is disconnected from the host group service")
+        var buttons = integratedBar.moduleWidgets("patrickfanella.monitor-bar.groups.group.default")
+        if (!buttons.length || buttons[0].service !== managers[0].service || !buttons[0].group)
+          throw new Error("loaded group button is disconnected from the editor")
+        var groupButton = buttons[0]
+        groupButton.children[0].pressed(Qt.LeftButton)
+        if (groupButton.service.activeGroupId !== "default") throw new Error("group click did not open")
+        groupButton.children[0].pressed(Qt.MiddleButton)
+        if (groupButton.service.activeGroupId !== "") throw new Error("middle-click did not close groups")
+        groupButton.children[0].pressed(Qt.RightButton)
+        if (!managers[0].managerOpen) throw new Error("right-click did not open editor")
+        if (!managers[0].service.config.groups.length) throw new Error("editor group dropdown is empty")
+        managers[0].close()
+        console.log("GROUP_SMOKE_PASSED")
+      } catch (error) {
+        console.error("GROUP_SMOKE_FAILED: " + error)
+      }
       Qt.quit()
     }
   }

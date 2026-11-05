@@ -586,6 +586,12 @@ def transform_bar(source: str) -> str:
     }
 """,
         """      if ("settings" in target) target.settings = moduleSettings
+      // Built-in group controls may load under a different URL/context from
+      // their service; pass it directly instead of relying on a JS singleton.
+      if (entry && entry.syntheticSettings && "groupService" in target
+          && (moduleName === "patrickfanella.monitor-bar.groups"
+              || moduleName.indexOf("patrickfanella.monitor-bar.groups.group.") === 0))
+        target.groupService = groupService
       if ("screenName" in target) target.screenName = slot.screenName
       if (entry && entry.syntheticSettings && "openSettings" in target)
         target.openSettings = function() {

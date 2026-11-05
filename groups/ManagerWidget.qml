@@ -7,6 +7,7 @@ BarWidget {
   id: root
 
   moduleName: "patrickfanella.monitor-bar.groups"
+  property var groupService: null
   property bool managerOpen: false
   property var registeredService: null
   readonly property bool opened: managerOpen
@@ -31,6 +32,7 @@ BarWidget {
   }
 
   readonly property var service: {
+    if (root.groupService) return root.groupService
     var s = SharedService.getService()
     if (s) return s
     if (bar && bar.shell && typeof bar.shell.serviceFor === "function") {
