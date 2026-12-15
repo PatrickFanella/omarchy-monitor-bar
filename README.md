@@ -64,7 +64,7 @@ The generated `Bar.qml` and `BarModel.js` are pinned to the exact stock files fr
 ### Install
 
 ```sh
-omarchy plugin add https://github.com/subculture-collective/omarchy-monitor-bar.git --enable --yes
+omarchy plugin add https://github.com/PatrickFanella/omarchy-monitor-bar.git --enable --yes
 ```
 
 No `shell.settings` patch is required.
