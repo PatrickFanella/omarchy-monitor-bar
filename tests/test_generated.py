@@ -20,9 +20,9 @@ class GeneratedBarTest(unittest.TestCase):
         self.assertIn("// SPDX-License-Identifier: MIT", bar[:300])
         self.assertIn("// Derived from Omarchy, Copyright (c) David Heinemeier Hansson.", bar[:300])
         self.assertIn('import "MonitorBarModel.js" as MonitorBarModel', bar)
-        self.assertIn('mode: "hidden"', bar)
         self.assertIn('monitorSpec.mode !== "hidden"', bar)
-        self.assertIn('root.isPrimaryScreen(slot.screenName)', bar)
+        self.assertIn('root.canMoveSlot(slot)', bar)
+        self.assertNotIn('root.layoutWidgets', bar)
         self.assertNotIn('screenName === "DP-1"', bar)
         self.assertNotIn('screenName !== "DP-1"', bar)
         self.assertIn("MonitorBarModel.configFromShell(\n      Object.assign({}, monitorShellConfig, { bar: barConfig }),\n      connectedMonitorNames()", bar)
@@ -51,14 +51,13 @@ class GeneratedBarTest(unittest.TestCase):
         self.assertIn('entry.workspaceIds = []', bar)
         self.assertIn('function fullWorkspaceEntry(sourceEntry)', bar)
         self.assertIn('delete entry.workspaceIds', bar)
-        self.assertIn('entryId(entries[i]) === "omarchy.workspaces"', bar)
+        self.assertIn('entryId(entry) === "omarchy.workspaces"', bar)
 
     def test_settings_button_is_runtime_only(self) -> None:
         bar = (ROOT / "Bar.qml").read_text(encoding="utf-8")
         self.assertIn('id: "patrickfanella.monitor-bar.settings"', bar)
         self.assertIn('syntheticSettings: true', bar)
-        self.assertIn('!(entry && entry.syntheticSettings)', bar)
-        self.assertIn('if (isPrimaryScreen(screenName))', bar)
+        self.assertIn('if (isPrimaryScreen(screenName)) {', bar)
 
     def test_generation_preserves_modes_and_noop_content(self) -> None:
         spec = cast(Any, importlib.util.spec_from_file_location(
@@ -91,7 +90,7 @@ class GeneratedBarTest(unittest.TestCase):
                 sys.executable,
                 str(ROOT / "tools" / "sync_stock_bar.py"),
                 "--upstream-dir",
-                str(ROOT / "vendor" / "omarchy-4.0.4-1" / "bar"),
+                str(ROOT / "vendor" / "omarchy-4.6.1-1" / "bar"),
                 "--check",
             ],
             cwd=ROOT,
@@ -125,7 +124,7 @@ class GeneratedBarTest(unittest.TestCase):
         self.assertIn("if (!event.isAutoRepeat) root.activate()", settings_button)
 
         workspaces = (ROOT / "Workspaces.qml").read_text(encoding="utf-8")
-        self.assertIn("Accessible.selected: focused", workspaces)
+        self.assertIn("Accessible.selected: shown", workspaces)
         self.assertNotIn("activeFocusOnTab: true", workspaces)
 
 

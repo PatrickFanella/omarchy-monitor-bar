@@ -2,6 +2,13 @@
 
 ## Unreleased compatibility fixes
 
+- Support Omarchy `4.6.1-1`, in place of `4.0.4-1`. The bar is generated from its stock sources: six sections including the tray's drawer, the center box, widgets that keep their instance as they move, removal by dragging off the bar, display notches, and the glassy background.
+- Each monitor's bar now keeps its own widgets, and a drag is written to the saved layout's own positions, so hidden group members and added buttons don't shift it. An open group's members can no longer be dragged.
+- Workspace buttons follow Omarchy 4.6: ten workspaces per monitor, the layout glyph on the one shown, layout cycling by click, and scrolling. Minimal bars keep their configured IDs and labels.
+- Settings save `bar.background` in place of `bar.transparent`, and keep a glassy bar glassy.
+- Follow Omarchy's display language, live, in place of the system locale.
+- Load the gear, glyph and workspace widgets on Omarchy 4.6, which takes file paths rather than URLs, and hand group widgets their service directly.
+
 - Open the primary bar settings gear through the owning bar callback, preserving the callback when stock bar sources are regenerated.
 
 - Keep legacy popup dismissal working by forwarding direct hover-suppression writes through the scoped bar setter.

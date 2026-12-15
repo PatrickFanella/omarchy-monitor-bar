@@ -510,9 +510,10 @@ function resolveLocale(uiLanguages, localeName) {
   return "en"
 }
 
-function currentLocale() {
-  var locale = Qt.locale()
-  return resolveLocale(locale.uiLanguages || [], locale.name || "")
+// `language` is the one Omarchy displays (Commons.I18n.language), which can
+// change while the shell runs.
+function currentLocale(language) {
+  return resolveLocale([], language)
 }
 
 function t(locale, key, params) {

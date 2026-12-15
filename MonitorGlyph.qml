@@ -2,6 +2,7 @@
 
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A visual monitor marker only. It deliberately has no MouseArea, tooltip, or
@@ -21,7 +22,7 @@ Item {
     // Keep the planet symbols on a known Unicode symbol face. Qt still falls
     // back normally if a local font build does not contain either glyph.
     readonly property string fontFamily: "Noto Sans Symbols 2"
-    readonly property color foreground: bar ? bar.barForeground : Color.bar.text
+    readonly property color foreground: bar ? bar.barForeground : Commons.Color.bar.text
 
     implicitWidth: vertical ? barSize : Style.bar.iconSlot
     implicitHeight: vertical ? Style.bar.iconSlot : barSize

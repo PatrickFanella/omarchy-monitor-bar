@@ -2,6 +2,7 @@
 
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "I18n.js" as I18n
 
@@ -12,7 +13,7 @@ WidgetButton {
   property string moduleName: ""
   property var settings: ({})
   property string screenName: ""
-  readonly property string locale: I18n.currentLocale()
+  readonly property string locale: I18n.currentLocale(Commons.I18n.language)
 
   text: "󰒓"
   fontFamily: Style.font.family
@@ -42,7 +43,7 @@ WidgetButton {
     z: 2
     visible: root.activeFocus
     color: "transparent"
-    border.color: Color.accent
+    border.color: Commons.Color.accent
     border.width: Style.normalBorderWidth
     radius: Style.cornerRadius
   }

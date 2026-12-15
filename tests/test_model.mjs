@@ -69,7 +69,6 @@ assert.equal(shell.bar.id, "patrickfanella.monitor-bar")
 assert.equal(shell.untouched, true)
 assert.deepEqual(JSON.parse(model.serializeConfig(normalized)), plain(shell[model.CONFIG_KEY]))
 
-console.log("MonitorBarModel tests passed")
 
 // A scoped host retains only bar. The new location wins over legacy settings.
 const legacy = { primary: "DP-1", outputs: { "DP-1": { mode: "full" } } }
@@ -81,9 +80,9 @@ assert.equal(model.configFromShell({ bar: { [model.CONFIG_KEY]: scoped } }, []).
 // Exercise the real panel Save handler against a host that exposes only bar.
 const panel = fs.readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8")
 const saveSource = panel.match(/^  function save\([^]*?^  }/m)[0]
-const stored = { bar: { id: "omarchy.bar", layout: {right: [{id: "keep.me"}]} }, idle: {lock: 300} }
+const stored = { bar: { id: "omarchy.bar", transparent: true, layout: {right: [{id: "keep.me"}]} }, idle: {lock: 300} }
 const context = {
-  validationError: "", externalConflict: false, draft: scoped, position: "bottom", transparent: true,
+  validationError: "", externalConflict: false, draft: scoped, position: "bottom", barBackground: "glassy",
   writingConfig: false, MonitorBarModel: model, clone: plain, draftSerial: 0,
   snapshot: () => "saved", baselineSnapshot: "dirty", externalSnapshot: "",
   currentConfig: () => stored, relevantShellSnapshot: JSON.stringify, refreshMonitors: () => {},
@@ -94,6 +93,8 @@ const context = {
 vm.runInNewContext(saveSource + ";save()", context)
 assert.equal(stored.bar[model.CONFIG_KEY].primary, "DP-3")
 assert.equal(stored.bar.position, "bottom")
+assert.equal(stored.bar.background, "glassy")
+assert.equal(stored.bar.transparent, undefined)
 assert.equal(stored.bar.layout.right[0].id, "keep.me")
 assert.equal(stored.idle.lock, 300)
 context.baselineSnapshot = "dirty"
@@ -101,3 +102,33 @@ context.shell.mutateShellConfig = () => false
 vm.runInNewContext(saveSource + ";save()", context)
 assert.equal(context.baselineSnapshot, "dirty")
 assert.equal(context.writingConfig, false)
+
+// The bar's background, and what a config from before Omarchy 4.6 says.
+assert.deepEqual([undefined, {}, { transparent: true }, { transparent: false }, { background: "glassy", transparent: false }]
+  .map(bar => model.barBackground(bar)), ["none", "none", "none", "opaque", "glassy"])
+
+// Drags, from what a bar draws to the saved layout. The saved right section is
+// [grouped, c, d]; the open group's member and the added buttons trail it.
+const widgets = {
+  sections: { left: ["a"], center: [], right: ["c", "d", "gear", "group", "grouped"] },
+  sources: { left: [0], center: [], right: [1, 2, -1, -1, -1] }
+}
+const move = (key, region, to, index) => plain(model.savedMove(widgets, { key, region, id: key }, { region: to, index }))
+const before = plain(widgets)
+assert.equal(model.savedIndex(widgets, "right", "d"), 2)
+assert.equal(model.savedIndex(widgets, "right", "gear"), -1)
+assert.equal(model.savedIndex(widgets, "right", "missing"), -1)
+let moved = move("d", "right", "right", 0)
+assert.deepEqual([moved.from.index, moved.to.index], [2, 1])
+assert.deepEqual(moved.expected.right, ["d", "c", "gear", "group", "grouped"])
+moved = move("a", "left", "right", 4)
+assert.deepEqual(moved.to, { region: "right", index: -1 })
+assert.deepEqual(moved.expected.right, ["c", "d", "a", "gear", "group", "grouped"])
+assert.deepEqual(move("c", "right", "center", 0).expected.center, ["c"])
+assert.equal(move("d", "right", "right", 5), null)
+assert.equal(move("c", "right", "right", 1), null)
+assert.equal(move("gear", "right", "left", 0), null)
+assert.equal(move("grouped", "right", "left", 0), null)
+assert.deepEqual(plain(widgets), before)
+
+console.log("MonitorBarModel tests passed")

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons as Commons
 import qs.Ui
 import "I18n.js" as I18n
 import "SharedService.js" as SharedService
@@ -30,7 +31,11 @@ BarWidget {
     return []
   }
 
+  // Handed over by the bar. SharedService.js alone can't be relied on: the
+  // shell may load this widget apart from the bar, with its own copy of it.
+  property var groupService: null
   readonly property var service: {
+    if (groupService) return groupService
     var s = SharedService.getService()
     if (s) return s
     if (bar && bar.shell && typeof bar.shell.serviceFor === "function") {
@@ -39,7 +44,7 @@ BarWidget {
     return null
   }
 
-  function tr(key) { return service && typeof service.tr === "function" ? service.tr(key) : I18n.translate(Qt.locale().name, key) }
+  function tr(key) { return service && typeof service.tr === "function" ? service.tr(key) : I18n.translate(Commons.I18n.language, key) }
 
   function syncRegistration() {
     if (registeredService === service) {

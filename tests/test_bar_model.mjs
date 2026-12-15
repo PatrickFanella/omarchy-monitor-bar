@@ -29,4 +29,10 @@ assert.equal(pickPanelSlot(rows, "offline", "primary"), primary)
 assert.equal(pickPanelSlot(rows.filter(row => row.screenName !== "primary"), "offline", "primary"), focused)
 assert.equal(pickPanelSlot(rows.filter(row => !row.liveFull), "offline", "primary"), null)
 
+// Two screens showing the same widget keep different keys for it.
+const { layoutWidgets } = model.module.exports
+const keysOn = scope => layoutWidgets({ left: [{ id: "a" }] }, { scope }).sections.left[0]
+assert.equal(keysOn("DP-1/"), "DP-1/a#1")
+assert.notEqual(keysOn("DP-1/"), keysOn("DP-2/"))
+
 console.log("BarModel routing tests passed")

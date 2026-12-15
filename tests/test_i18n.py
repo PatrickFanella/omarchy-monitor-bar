@@ -185,7 +185,7 @@ TestCase {
         for name in ("SettingsPanel.qml", "SettingsButton.qml", "Workspaces.qml"):
             source = (ROOT / name).read_text(encoding="utf-8")
             self.assertIn('import "I18n.js" as I18n', source)
-            self.assertIn("property string locale: I18n.currentLocale()", source)
+            self.assertIn("property string locale: I18n.currentLocale(Commons.I18n.language)", source)
             self.assertIn("I18n.t(", source)
             for literal in known_literals:
                 self.assertNotIn(f'"{literal}', source, f"{name}: {literal}")

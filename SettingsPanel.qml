@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "MonitorBarModel.js" as MonitorBarModel
 import "I18n.js" as I18n
@@ -17,7 +18,7 @@ Item {
   property var manifest: null
   property var pluginRegistry: null
   property var barWidgetRegistry: null
-  readonly property string locale: I18n.currentLocale()
+  readonly property string locale: I18n.currentLocale(Commons.I18n.language)
   property bool closingFromHost: false
 
   property var savedShellConfig: ({})
@@ -36,7 +37,12 @@ Item {
 
   property var draft: MonitorBarModel.defaultConfig([])
   property string position: "top"
-  property bool transparent: false
+  // none, glassy or opaque. The toggle switches between none and the last of
+  // the other two, so a glassy bar stays glassy.
+  property string barBackground: "none"
+  property string filledBackground: "opaque"
+  readonly property bool transparent: barBackground === "none"
+  onBarBackgroundChanged: if (!transparent) filledBackground = barBackground
   property string selectedMonitor: ""
   property int draftSerial: 0
   property int validationSerial: 0
@@ -51,10 +57,10 @@ Item {
   property bool restartArmed: false
   property var modalReturnFocus: null
 
-  readonly property color foreground: Color.foreground
-  readonly property color background: Color.background
-  readonly property color accent: Color.accent
-  readonly property color urgent: Color.urgent
+  readonly property color foreground: Commons.Color.foreground
+  readonly property color background: Commons.Color.background
+  readonly property color accent: Commons.Color.accent
+  readonly property color urgent: Commons.Color.urgent
   readonly property string fontFamily: Style.font.family
   readonly property bool compact: window.width < 760
   readonly property var selectedOutput: {
@@ -76,14 +82,14 @@ Item {
 
   function snapshot() {
     var serial = draftSerial + validationSerial
-    return JSON.stringify({ position: position, transparent: transparent, monitor: draft })
+    return JSON.stringify({ position: position, background: barBackground, monitor: draft })
   }
 
   function draftSnapshotFromShell(config) {
     config = config || ({})
     return JSON.stringify({
       position: config.bar && typeof config.bar.position === "string" ? config.bar.position : "top",
-      transparent: !!(config.bar && config.bar.transparent),
+      background: MonitorBarModel.barBackground(config.bar),
       monitor: MonitorBarModel.configFromShell(config, connectedNames())
     })
   }
@@ -93,7 +99,7 @@ Item {
     return JSON.stringify({
       barId: config.bar && typeof config.bar.id === "string" ? config.bar.id : "",
       position: config.bar && typeof config.bar.position === "string" ? config.bar.position : "top",
-      transparent: !!(config.bar && config.bar.transparent),
+      background: MonitorBarModel.barBackground(config.bar),
       monitor: MonitorBarModel.configFromShell(config, connectedNames())
     })
   }
@@ -277,7 +283,7 @@ Item {
     var config = currentConfig()
     draft = MonitorBarModel.configFromShell(config, connectedNames())
     position = config.bar && typeof config.bar.position === "string" ? config.bar.position : "top"
-    transparent = !!(config.bar && config.bar.transparent)
+    barBackground = MonitorBarModel.barBackground(config.bar)
     selectedMonitor = draft.primary
     draftSerial++
     validationSerial++
@@ -291,14 +297,15 @@ Item {
     if (validationError || externalConflict || !shell || typeof shell.mutateShellConfig !== "function") return
     var savedMonitor = MonitorBarModel.normalizeConfig(clone(draft))
     var savedPosition = position
-    var savedTransparent = transparent
+    var savedBackground = barBackground
     writingConfig = true
     try {
       var accepted = shell.mutateShellConfig(function(config) {
         if (!config.bar || typeof config.bar !== "object" || Array.isArray(config.bar)) config.bar = {}
         config.bar.id = "patrickfanella.monitor-bar"
         config.bar.position = savedPosition
-        config.bar.transparent = savedTransparent
+        config.bar.background = savedBackground
+        delete config.bar.transparent
         config.bar[MonitorBarModel.CONFIG_KEY] = savedMonitor
       })
       if (accepted === false) return
@@ -647,7 +654,7 @@ Item {
             Accessible.role: Accessible.CheckBox
             Accessible.name: I18n.t(root.locale, "appearance.transparentA11y")
             Accessible.checked: root.transparent
-            onClicked: root.transparent = !root.transparent
+            onClicked: root.barBackground = root.transparent ? root.filledBackground : "none"
           }
         }
 
@@ -814,7 +821,7 @@ Item {
                 }
 
                 ColumnLayout {
-                  visible: root.selectedOutput && root.selectedOutput.mode === "minimal"
+                  visible: !!root.selectedOutput && root.selectedOutput.mode === "minimal"
                   Layout.fillWidth: true
                   spacing: Style.space(10)
 
