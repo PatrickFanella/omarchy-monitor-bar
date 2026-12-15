@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "I18n.js" as I18n
 import "Model.js" as Model
@@ -15,9 +16,9 @@ KeyboardPanel {
     if (bar && bar.shell) return bar.shell
     return null
   }
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property var selectedGroup: service ? service.editGroup : null
-  readonly property string localeName: service && service.localeName ? service.localeName : Qt.locale().name
+  readonly property string localeName: service && service.localeName ? service.localeName : Commons.I18n.language
   focusTarget: newGroupName
   property string chosenIcon: "\uf07b"
   readonly property var glyphs: [
@@ -241,7 +242,7 @@ KeyboardPanel {
       }
     }
 
-    Rectangle { width: parent.width; height: 1; color: Color.popups.border }
+    Rectangle { width: parent.width; height: 1; color: Commons.Color.popups.border }
 
     Row {
       width: parent.width

@@ -20,20 +20,17 @@ QtObject {
   property string fontFamily: ""
   property string position: "top"
   property bool vertical: false
+  property bool barHidden: false
+  property bool sessionLocked: false
   property int barSize: 0
   property bool transparent: false
   property bool foregroundAnimationEnabled: true
+  // Omarchy 4.6 bars have no hover reveal to suppress. Panels written for an
+  // older one still set this, so it takes the write and nothing comes of it.
   property bool centerSectionRevealHeld: false
-  property bool _centerHoverRevealSuppressed: false
-  // Forward legacy direct writes through the scoped setter and mirror host changes.
   property bool centerHoverRevealSuppressed: false
-  on_CenterHoverRevealSuppressedChanged: {
-    centerHoverRevealSuppressed = _centerHoverRevealSuppressed
-  }
-  onCenterHoverRevealSuppressedChanged: {
-    if (centerHoverRevealSuppressed !== _centerHoverRevealSuppressed)
-      setCenterHoverRevealSuppressed(centerHoverRevealSuppressed)
-  }
+  property bool traySectionDragActive: false
+  property bool traySectionPopoutOpen: false
   property var activePopout: null
   property var clickTargets: []
   property var layoutConfig: ({})
@@ -45,15 +42,12 @@ QtObject {
   property var _unregisterClickTarget: null
   property var _requestPopout: null
   property var _releasePopout: null
+  property var _notePopoutCard: null
+  property var _popoutCardFor: null
   property var _switchPanelFrom: null
   property var _targetBelongsToWindow: null
   property var _moduleWidgets: null
   property var _run: null
-  property var _setCenterHoverRevealSuppressed: null
-
-  function setCenterHoverRevealSuppressed(value) {
-    if (_setCenterHoverRevealSuppressed) _setCenterHoverRevealSuppressed(!!value)
-  }
 
   function showTooltip(target, text) {
     if (_showTooltip) _showTooltip(target, String(text || ""))
@@ -77,6 +71,19 @@ QtObject {
 
   function releasePopout(owner) {
     if (_releasePopout) _releasePopout(owner)
+  }
+
+  function setCenterHoverRevealSuppressed(value) {
+    centerHoverRevealSuppressed = !!value
+  }
+
+  function notePopoutCard(card) {
+    if (_notePopoutCard) _notePopoutCard(card)
+  }
+
+  // Where the last panel's card stood, if it was in this owner's section.
+  function popoutCardFor(owner) {
+    return _popoutCardFor ? _popoutCardFor(owner) : null
   }
 
   function switchPanelFrom(owner, direction) {

@@ -225,12 +225,49 @@ function widgetGroupId(config, widgetId) {
   return ""
 }
 
+// The bar's sections, tray (the tray's drawer) included, as Omarchy 4.6 has
+// them.
+var SECTIONS = ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
+
+// Where an entry sits in its section of the saved layout. The bar marks every
+// saved entry before adding its own, and takes the marks off again once the
+// layout is put together (takeSources), so a drag can find the saved entry
+// behind a drawn widget.
+var SOURCE_KEY = "__monitorBarSource"
+
+function markSource(entry, index) {
+  entry[SOURCE_KEY] = index
+  return entry
+}
+
+function withoutSource(entry) {
+  if (!entry || typeof entry !== "object" || entry[SOURCE_KEY] === undefined) return entry
+  var copy = {}
+  for (var key in entry) if (key !== SOURCE_KEY) copy[key] = entry[key]
+  return copy
+}
+
+// The layout without its marks, and each entry's saved index beside it: -1
+// for an entry that was added, or that an open group draws away from its
+// saved place.
+function takeSources(layout) {
+  var result = { layout: {}, sources: {} }
+  for (var s = 0; s < SECTIONS.length; s++) {
+    var entries = layout && Array.isArray(layout[SECTIONS[s]]) ? layout[SECTIONS[s]] : []
+    result.layout[SECTIONS[s]] = entries.map(withoutSource)
+    result.sources[SECTIONS[s]] = entries.map(function(entry) {
+      return entry && typeof entry === "object" && entry[SOURCE_KEY] !== undefined ? entry[SOURCE_KEY] : -1
+    })
+  }
+  return result
+}
+
 function layoutEntryId(entry) {
   return String(entry && typeof entry === "object" ? entry.id : entry || "")
 }
 
 function removeGeneratedEntries(layout, groupPrefix) {
-  var sections = ["left", "center", "right"]
+  var sections = SECTIONS
   if (!layout) return false
   var changed = false
   for (var s = 0; s < sections.length; s++) {
@@ -247,7 +284,7 @@ function removeGeneratedEntries(layout, groupPrefix) {
 
 function syncGroupEntries(layout, groups, moduleName, groupPrefix, sourceDir, activeGroupId, widgetConfigs) {
   if (!layout || !sourceDir) return false
-  var sections = ["left", "center", "right"]
+  var sections = SECTIONS
   var hasManager = false
   for (var sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
     var existing = layout[sections[sectionIndex]]
@@ -276,9 +313,10 @@ function syncGroupEntries(layout, groups, moduleName, groupPrefix, sourceDir, ac
       if (id.indexOf(groupPrefix) === 0) continue
       if (wanted[id]) {
         if (!memberEntries[id]) memberEntries[id] = []
-        memberEntries[id].push(source[i])
+        var member = withoutSource(source[i])
+        memberEntries[id].push(member)
         if (widgetConfigs && typeof widgetConfigs === "object") {
-          widgetConfigs[id] = source[i]
+          widgetConfigs[id] = member
         }
         continue
       }
@@ -334,11 +372,12 @@ function syncGroupEntries(layout, groups, moduleName, groupPrefix, sourceDir, ac
 }
 
 function groupedLayout(layout, config, moduleName, sourceDir, registeredWidgets) {
-  var result = JSON.parse(JSON.stringify(layout || {left: [], center: [], right: []}))
+  var result = JSON.parse(JSON.stringify(layout || {}))
   config = normalizeConfig(config)
   var present = {}
-  ;["left", "center", "right"].forEach(function(section) {
-    ;(result[section] || []).forEach(function(entry) { present[layoutEntryId(entry)] = true })
+  SECTIONS.forEach(function(section) {
+    if (!Array.isArray(result[section])) result[section] = []
+    result[section].forEach(function(entry) { present[layoutEntryId(entry)] = true })
   })
   config.groups.forEach(function(group) {
     group.widgets = group.widgets.filter(function(id) {
@@ -347,7 +386,6 @@ function groupedLayout(layout, config, moduleName, sourceDir, registeredWidgets)
     })
   })
   var manager = {id: moduleName, source: sourceDir + "/ManagerWidget.qml", syntheticSettings: true}
-  if (!Array.isArray(result.right)) result.right = []
   result.right.push(manager)
   syncGroupEntries(result, config.groups, moduleName, moduleName + ".group.", sourceDir,
     config.activeGroupId, config.widgetConfigs)
@@ -432,6 +470,8 @@ if (typeof module !== "undefined") module.exports = {
   removeGeneratedEntries: removeGeneratedEntries,
   syncGroupEntries: syncGroupEntries,
   groupedLayout: groupedLayout,
+  markSource: markSource,
+  takeSources: takeSources,
   parseWatchedPaths: parseWatchedPaths,
   parsePolicies: parsePolicies,
   valueAtPath: valueAtPath,

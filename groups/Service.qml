@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Commons as Commons
 import "Model.js" as Model
 import "I18n.js" as I18n
 import "SharedService.js" as SharedService
@@ -10,7 +11,7 @@ Item {
 
   readonly property string moduleName: "patrickfanella.monitor-bar.groups"
   readonly property string groupPrefix: moduleName + ".group."
-  readonly property string localeName: Qt.locale().name
+  readonly property string localeName: Commons.I18n.language
   property var shell: null
   property var manifest: null
   property var hostBar: null
@@ -158,7 +159,10 @@ Item {
     return null
   }
 
+  // The bar lists the slots of every bar surface itself. Looking for them
+  // among a widget's parents is only for a host that doesn't.
   function slots() {
+    if (hostBar && hostBar.moduleSlots !== undefined) return Array.from(hostBar.moduleSlots)
     var all = []
     var liveHosts = []
     var seenBars = []
@@ -291,7 +295,12 @@ Item {
   function policy(id) { return config.policies[id] || { autoReveal: true, revealSeconds: 0 } }
   function pollStatus() {
     if (suspended || !groupingAvailable) return
-    var next = {}; var changed = false; var all = slots()
+    // One copy of each widget speaks for it: a copy on another Full bar may
+    // differ, and would read as a change on every poll.
+    var next = {}; var changed = false; var all = slots().filter(function(slot) {
+      return !slot || !hostBar || typeof hostBar.isPrimaryScreen !== "function"
+        || hostBar.isPrimaryScreen(hostBar.slotScreenName(slot))
+    })
     var suppressed = Date.now() < suppressStatusUntil
     for (var i = 0; i < all.length; i++) {
       var slot = all[i]; var id = slot ? String(slot.moduleName || "") : ""

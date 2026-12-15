@@ -9,7 +9,7 @@
 
 A replacement top bar for [Omarchy](https://github.com/basecamp/omarchy) that gives each connected monitor its own layout. The primary monitor keeps the stock Omarchy bar; the others can show a small bar with a glyph and their own workspaces, or no bar at all. It is for Omarchy users with more than one screen.
 
-The bar is generated from the stock bar files of one exact Omarchy package. Release 1.0.0 supported Omarchy `4.0.1-1`. The current `main` branch is pinned to `4.0.4-1` and adds built-in widget groups; those changes are not in a tagged release yet. Other Omarchy versions are unsupported.
+The bar is generated from the stock bar files of one exact Omarchy package. Release 1.0.0 supported Omarchy `4.0.1-1`. The current `main` branch is pinned to `4.6.1-1` and adds built-in widget groups; those changes are not in a tagged release yet. Other Omarchy versions are unsupported.
 
 ![Omarchy Multi-Monitor Bar settings with a Full primary display and two Minimal secondary displays](preview.png)
 
@@ -44,13 +44,13 @@ names reflect this setup; configure your own in settings.
 - A settings panel with validation, conflict handling, and stock-source checks.
 - Localized settings and accessibility text in 10 languages.
 
-The plugin follows the system UI language when the Omarchy shell starts. It supports English, German, Spanish, French, Italian, Brazilian Portuguese, Dutch, Polish, Croatian and Simplified Chinese; other locales use English. Restart the shell after changing the system language.
+The plugin follows the language set under Setup > Region > Language. It supports English, German, Spanish, French, Italian, Brazilian Portuguese, Dutch, Polish, Croatian and Simplified Chinese; other locales use English. A change takes effect without restarting the shell.
 
 ## Quick start
 
 ### Requirements
 
-- Omarchy package `4.0.4-1`
+- Omarchy package `4.6.1-1`
 - Quickshell, Hyprland, `hyprctl`, and the Omarchy shell commands included with that package
 - `Noto Sans Symbols 2`, included with Omarchy, for monitor glyphs
 - The stock bar sources under `/usr/share/omarchy/shell/plugins/bar`
@@ -59,7 +59,7 @@ The plugin follows the system UI language when the Omarchy shell starts. It supp
 
 The gear and configuration UI otherwise run without Node.js. Node.js is required only for development checks.
 
-The generated `Bar.qml` and `BarModel.js` are pinned to the exact stock files from Omarchy `4.0.4-1`. Other Omarchy versions are unsupported until their stock sources are reviewed and the pinned hashes are updated.
+The generated `Bar.qml` and `BarModel.js` are pinned to the exact stock files from Omarchy `4.6.1-1`. Other Omarchy versions are unsupported until their stock sources are reviewed and the pinned hashes are updated.
 
 ### Install
 
@@ -83,6 +83,7 @@ omarchy-shell shell summon patrickfanella.monitor-bar '{}'
 2. Choose **Full**, **Minimal**, or **Hidden**.
 3. To move the Full bar, select **Make primary**. The primary monitor is always Full.
 4. For a Minimal bar, enter a glyph and add workspace IDs and labels. Workspace IDs must be unique positive integers.
+   Omarchy 4.6 gives each monitor ten workspaces of its own: 1-10 on the first, 11-20 on the second, and so on. Use the IDs of that monitor's block; IDs from a setup made on an older Omarchy can point to another monitor.
 5. Select **Save**.
 
 Full uses the configured stock bar layout. Minimal shows only the monitor glyph and configured workspaces. Hidden removes the visible bar and its reserved screen space from that monitor.
@@ -121,7 +122,9 @@ open group's members are mounted. Switching back to the stock bar therefore
 shows the original widgets again. Groups are shared by all Full monitors.
 
 The group editor supports a settings shortcut inside a group. The native tray
-stays outside groups. Group buttons and the settings anchor cannot be dragged.
+stays outside groups. The settings gear, group buttons, and an open group's
+members cannot be dragged; other widgets move on the primary bar, and pulling one
+off the bar removes it, as on the stock bar.
 
 Advanced configuration accepts `watchedPaths` rules such as
 `plugin.id=state|nested.value;other.id=count`, JSON `policies` keyed by widget ID
@@ -152,19 +155,19 @@ The bar's layer-shell windows explicitly use `WlrKeyboardFocus.None`. Giving a p
 
 ## Configuration and recovery
 
-The plugin stores its monitor configuration under the `bar["patrickfanella.monitor-bar"]` key in `~/.config/omarchy/shell.json`. Legacy top-level monitor settings remain readable; selecting Save writes the bar-scoped configuration. It also sets `bar.id`, `bar.position`, and `bar.transparent` through the Omarchy shell API. It does not edit `shell.settings`.
+The plugin stores its monitor configuration under the `bar["patrickfanella.monitor-bar"]` key in `~/.config/omarchy/shell.json`. Legacy top-level monitor settings remain readable; selecting Save writes the bar-scoped configuration. It also sets `bar.id`, `bar.position`, and `bar.background` through the Omarchy shell API, and drops the older `bar.transparent`. The Transparent toggle switches between no background and the last opaque or glassy one; double-click the primary bar to step through all three. It does not edit `shell.settings`.
 
-The settings panel changes `shell.json` only after you select **Save**. Full-bar position, transparency, and widget-reordering actions inherited from the stock bar also update their related `bar` fields after you perform those actions. **Sync** updates the generated bar files inside the plugin checkout after you select it and only when the installed stock-source hashes match. All plugin processes run as the logged-in desktop user. The plugin does not request elevated privileges, use a network service, or collect telemetry.
+The settings panel changes `shell.json` only after you select **Save**. Full-bar position, background, reordering and removal actions inherited from the stock bar also update their related `bar` fields after you perform those actions. **Sync** updates the generated bar files inside the plugin checkout after you select it and only when the installed stock-source hashes match. All plugin processes run as the logged-in desktop user. The plugin does not request elevated privileges, use a network service, or collect telemetry.
 
 If the monitor configuration is absent, the first connected monitor becomes the primary Full monitor. Unknown monitors default to Hidden. The settings panel keeps disconnected configured monitors so you can edit their saved settings while they are offline.
 
 If settings changed outside the open panel, choose **Reload** to discard the draft or **Rebase draft** to keep it against the new file state. If the generated stock copy is stale, open settings and use **Check** or **Sync**. Sync refuses an unrecognized stock hash instead of rewriting files from an unsupported Omarchy version.
 
-The bar inherits trusted local command behavior from the stock Omarchy bar. Enabled stock widgets can run the same local commands they run in the built-in bar. The monitor workspace widget dispatches workspace focus through `hyprctl`, and the confirmed restart action runs `omarchy-restart-shell`. Install only from a source you trust.
+The bar inherits trusted local command behavior from the stock Omarchy bar. Enabled stock widgets can run the same local commands they run in the built-in bar. The monitor workspace widget switches workspaces through Hyprland and cycles the layout of the one on show with Omarchy's layout command, and the confirmed restart action runs `omarchy-restart-shell`. Install only from a source you trust.
 
 ## Compatibility and stock sync policy
 
-The installed compatibility update supports Omarchy package `4.0.4-1`. `tools/sync_stock_bar.py` verifies the pinned SHA-256 hashes before generating `Bar.qml` and `BarModel.js`. The immutable source snapshots in `vendor/omarchy-4.0.4-1/bar` make this check reproducible in CI; the settings panel and the default CLI invocation check the installed sources. A maintainer must review upstream changes, update the snapshots, transforms, tests, and both hashes before claiming support for another package version.
+The installed compatibility update supports Omarchy package `4.6.1-1`. `tools/sync_stock_bar.py` verifies the pinned SHA-256 hashes before generating `Bar.qml` and `BarModel.js`. The immutable source snapshots in `vendor/omarchy-4.6.1-1/bar` make this check reproducible in CI; the settings panel and the default CLI invocation check the installed sources. A maintainer must review upstream changes, update the snapshots, transforms, tests, and both hashes before claiming support for another package version.
 
 Do not edit generated files. Change `tools/sync_stock_bar.py`, then run:
 
@@ -175,7 +178,7 @@ python3 tools/sync_stock_bar.py
 To check generated files against the pinned snapshot instead of installed sources, run:
 
 ```sh
-python3 tools/sync_stock_bar.py --upstream-dir vendor/omarchy-4.0.4-1/bar --check
+python3 tools/sync_stock_bar.py --upstream-dir vendor/omarchy-4.6.1-1/bar --check
 ```
 
 ## Project layout
@@ -200,7 +203,7 @@ Run the complete release check on an Omarchy system:
 tools/validate.sh
 ```
 
-The script runs the Node.js tests, Python tests and compile checks, generated-file check, `qmllint`, manifest validation, JSON parsing, and `git diff --check`.
+The script runs the Node.js tests, Python tests and compile checks, generated-file check, `qmllint`, manifest validation, JSON parsing, and `git diff --check`. With `sway` installed, the Python tests also run the whole bar on three headless outputs.
 
 ## Manual release test matrix
 
@@ -216,7 +219,7 @@ Run these checks before each release:
 | Primary change | Make another connected monitor primary; confirm it becomes Full and receives the gear button. |
 | Monitor lifecycle | Disconnect and reconnect a configured monitor; confirm its saved mode and workspace list return. |
 | Config conflict | Edit `shell.json` while the panel has an unsaved draft; confirm Reload and Rebase draft block accidental overwrite. |
-| Stock sync | Run Check on `4.0.4-1`; confirm it reports Current. Test a changed stock file and confirm the hash guard rejects Sync. |
+| Stock sync | Run Check on `4.6.1-1`; confirm it reports Current. Test a changed stock file and confirm the hash guard rejects Sync. |
 | Update and remove | Update by plugin ID, then remove with `--yes`; confirm Omarchy reports each operation without manual config patches. |
 
 ## Contributing

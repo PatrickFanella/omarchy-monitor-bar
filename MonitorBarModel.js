@@ -131,10 +131,57 @@ function isPrimary(config, screenName) {
   return normalizeConfig(config).primary === String(screenName || "")
 }
 
+// The bar's background: none, glassy or opaque. A config from before Omarchy
+// 4.6 says transparent instead.
+function barBackground(bar) {
+  if (!isObject(bar)) return "none"
+  return bar.background || (bar.transparent === false ? "opaque" : "none")
+}
+
 function withConfig(shellConfig, config) {
   var result = isObject(shellConfig) ? clone(shellConfig) : {}
   result[CONFIG_KEY] = normalizeConfig(config)
   return result
+}
+
+// A bar surface's widgets are { sections, sources }: the keys each section
+// draws, and beside each its index in the saved layout, -1 for one the plugin
+// added or moved (GroupModel.takeSources).
+function savedIndex(widgets, region, key) {
+  var at = (widgets.sections[region] || []).indexOf(key)
+  var index = at < 0 ? undefined : (widgets.sources[region] || [])[at]
+  return typeof index === "number" ? index : -1
+}
+
+// A dragged widget (`from`, { key, region, id }) let go of in `room`
+// ({ region, index }, an index into the keys its section draws), as
+// BarModel.moveEntry takes it: in the saved layout's indexes, `to.index` -1
+// for the end of the section. What the plugin adds to a section trails the
+// saved widgets, so a drop among it lands before it. `expected` is the keys
+// each section will draw. Null when the widget isn't a saved one, or would
+// stay where it is.
+function savedMove(widgets, from, room) {
+  var fromSaved = savedIndex(widgets, from.region, from.key)
+  var into = widgets.sections[room.region]
+  if (fromSaved < 0 || !into) return null
+  var sources = widgets.sources[room.region] || []
+  var index = Math.max(0, Math.min(room.index, into.length))
+  while (index > 0 && !(sources[index - 1] >= 0)) index--
+
+  var fromDrawn = widgets.sections[from.region].indexOf(from.key)
+  if (from.region === room.region && (index === fromDrawn || index === fromDrawn + 1)) return null
+
+  var toSaved = sources[index] >= 0 ? sources[index] : -1
+  var expected = clone(widgets.sections)
+  expected[from.region].splice(fromDrawn, 1)
+  if (from.region === room.region && fromDrawn < index) index--
+  expected[room.region].splice(index, 0, from.key)
+  return {
+    key: from.key,
+    from: { region: from.region, index: fromSaved, id: from.id },
+    to: { region: room.region, index: toSaved },
+    expected: expected
+  }
 }
 
 function serializeConfig(config) {
